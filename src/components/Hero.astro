@@ -1,23 +1,35 @@
 ---
+import { getLang, getTranslations } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 ---
 
 <header class="hero">
   <div class="hero-content">
-    <p class="hero-greeting" data-i18n="heroGreeting">Hola, soy</p>
+    <p class="hero-greeting">{t.heroGreeting}</p>
     <h1>José María</h1>
-    <p class="hero-description" data-i18n="heroDescription">Desarrollador en formación con experiencia en entornos de desarrollo web e IA. Actualmente he finalizado mi curso de Desarrollo de Aplicaciones Web y el curso de especialización en IA y Big Data. Con interés en el desarrollo de automatizaciones y el uso de la IA.</p>
+    <p class="hero-description">{t.heroDescription}</p>
+    <div class="hero-actions">
+      <a class="hero-cta is-primary" href="#proyectos">{t.heroCtaProjects}</a>
+      <a class="hero-cta" href="/pdf/jmmp-cv.pdf" download>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11"></path>
+          <path d="m7 10 5 5 5-5"></path>
+          <path d="M5 20h14"></path>
+        </svg>
+        {t.socialCv}
+      </a>
+    </div>
     <div class="hero-socials">
-      <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="LinkedIn">
-        <img src="/svg/linkedin.svg" alt="LinkedIn" />
+      <a href="https://www.linkedin.com/in/josemariamayenperez/" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="LinkedIn">
+        <img src="/svg/linkedin.svg" alt="" width="20" height="20" />
       </a>
-      <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="GitHub">
-        <img src="/svg/github.svg" alt="GitHub" />
+      <a href="https://github.com/josemmp2005" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="GitHub">
+        <img src="/svg/github.svg" alt="" width="20" height="20" />
       </a>
-      <a href="mailto:josemayenp@gmail.com" class="social-box" aria-label="Email">
-        <img src="/svg/mail.svg" alt="Email" />
-      </a>
-      <a href="/pdf/jmmp-cv.pdf" download class="social-box" aria-label="Descargar CV">
-        <img src="/svg/file.svg" alt="Descargar CV" />
+      <a href="mailto:josemayenp@gmail.com" class="social-box" aria-label="Email: josemayenp@gmail.com">
+        <img src="/svg/mail.svg" alt="" width="20" height="20" />
       </a>
     </div>
   </div>

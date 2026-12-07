@@ -1,32 +1,32 @@
 ---
+import SectionOrnament from './SectionOrnament.astro';
+import { getLang, getTranslations } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 const year = new Date().getFullYear();
 ---
 
 <section id="contacto" class="contacto">
   <div class="contacto-inner">
-    <div class="skills-eyebrow reveal">
-      <span class="skills-index">05</span>
-      <span class="eyebrow-dash">&mdash;&mdash;</span>
-      <span data-i18n="navContacto">Contacto</span>
-    </div>
+    <SectionOrnament />
 
-    <h2 class="contacto-title reveal" data-i18n="contactoTitle">Hablemos</h2>
-    <p class="contacto-subtitle reveal" data-i18n="contactoText">
-      ¿Tienes un proyecto en mente o quieres charlar? Escríbeme, estaré encantado de leerte.
-    </p>
+    <h2 class="contacto-title reveal">{t.contactoTitle}</h2>
+    <p class="contacto-subtitle reveal">{t.contactoText}</p>
+    <a class="contacto-email reveal" href="mailto:josemayenp@gmail.com">josemayenp@gmail.com</a>
 
     <div class="contacto-socials reveal">
-      <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="LinkedIn">
-        <img src="/svg/linkedin.svg" alt="LinkedIn" />
+      <a href="https://www.linkedin.com/in/josemariamayenperez/" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="LinkedIn">
+        <img src="/svg/linkedin.svg" alt="" width="20" height="20" />
       </a>
-      <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="GitHub">
-        <img src="/svg/github.svg" alt="GitHub" />
+      <a href="https://github.com/josemmp2005" target="_blank" rel="noopener noreferrer" class="social-box" aria-label="GitHub">
+        <img src="/svg/github.svg" alt="" width="20" height="20" />
       </a>
-      <a href="mailto:josemayenp@gmail.com" class="social-box" aria-label="Email">
-        <img src="/svg/mail.svg" alt="Email" />
+      <a href="mailto:josemayenp@gmail.com" class="social-box" aria-label="Email: josemayenp@gmail.com">
+        <img src="/svg/mail.svg" alt="" width="20" height="20" />
       </a>
-      <a href="/pdf/jmmp-cv.pdf" download class="social-box" aria-label="Descargar CV">
-        <img src="/svg/file.svg" alt="Descargar CV" />
+      <a href="/pdf/jmmp-cv.pdf" download class="social-box" aria-label={t.socialCv}>
+        <img src="/svg/file.svg" alt="" width="20" height="20" />
       </a>
     </div>
   </div>

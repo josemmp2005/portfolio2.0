@@ -1,53 +1,69 @@
 ---
+import { Image } from 'astro:assets';
 import type { Project } from '../data/projects';
 
 interface Props {
   project: Project;
+  index: number;
 }
 
-const { project } = Astro.props;
-const sizeClass = project.size ? `size-${project.size}` : '';
+const { project, index } = Astro.props;
+const size = project.size ?? 'sm';
+const showTech = size !== 'sm';
+
+// Ancho real que ocupa la tarjeta en cada tramo de pantalla, para que el navegador
+// descargue la versión justa (incluida la de pantallas retina).
+const sizes = {
+  lg: '(max-width: 1024px) 100vw, 600px',
+  wide: '(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 600px',
+  sm: '(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 300px',
+}[size];
+import { getLang, getTranslations } from '../i18n';
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 ---
 
-<article class={`project-card reveal ${sizeClass}`.trim()}>
-  <img class="project-image" src={project.image} alt={project.alt} loading="lazy" />
-  <div class="project-overlay">
-    {project.featured && (
-      <div class="project-featured-tag">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-          <path d="M12 2l2.2 7.2H22l-6.1 4.4 2.3 7.4L12 16.6 5.8 21l2.3-7.4L2 9.2h7.8z"></path>
-        </svg>
-        <span data-i18n="proyectosFeaturedLabel">Proyecto destacado</span>
-      </div>
-    )}
-    <div class="project-tech">
-      {project.tech.map((t: string) => (
-        <span class="tech-pill">{t}</span>
-      ))}
-    </div>
-    <h3>{project.title}</h3>
-    <p class="project-desc" data-i18n={project.descKey}>{project.description}</p>
-    {(project.github || project.web) && (
-      <div class="project-links">
-        {project.github && (
-          <a href={project.github} target="_blank" rel="noopener noreferrer" class="project-link">
-            <span data-i18n="projLinkCode">Código</span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M7 17L17 7"></path>
-              <path d="M9 7h8v8"></path>
-            </svg>
-          </a>
-        )}
-        {project.web && (
-          <a href={project.web} target="_blank" rel="noopener noreferrer" class="project-link">
-            <span data-i18n="projLinkWeb">Web</span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M7 17L17 7"></path>
-              <path d="M9 7h8v8"></path>
-            </svg>
-          </a>
-        )}
-      </div>
-    )}
-  </div>
+<article class={`project-tile reveal size-${size}`} style={`--reveal-delay: ${Math.min(index, 6) * 60}ms`}>
+  <button type="button" class="project-tile-btn" data-project-index={index} aria-haspopup="dialog">
+    <span class="project-media is-loading" data-skeleton>
+      <Image
+        class="project-image"
+        src={project.image}
+        alt=""
+        widths={[360, 640, 960, 1280]}
+        sizes={sizes}
+        format="webp"
+        quality={78}
+        loading={size === 'lg' ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    </span>
+
+    <span class="project-cartouche">
+      {project.featured && (
+        <span class="cartouche-tag">
+          <svg viewBox="0 0 40 40" width="12" height="12" aria-hidden="true">
+            <rect x="4" y="4" width="32" height="32" rx="4" fill="currentColor"></rect>
+            <g stroke="#fff" stroke-width="3" fill="none">
+              <line x1="14" y1="12" x2="14" y2="28"></line>
+              <line x1="26" y1="12" x2="26" y2="28"></line>
+              <line x1="10" y1="20" x2="30" y2="20"></line>
+            </g>
+          </svg>
+          <span>{t.proyectosFeaturedLabel}</span>
+        </span>
+      )}
+      <span class="cartouche-title">{project.title}</span>
+      {showTech && <span class="cartouche-tech">{project.tech.slice(0, 4).join(' · ')}</span>}
+      <span class="cartouche-cta">
+        <span class="cartouche-cta-inner">
+          <span>{t.projViewDetails}</span>
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="M13 6l6 6-6 6"></path>
+          </svg>
+        </span>
+      </span>
+    </span>
+  </button>
 </article>

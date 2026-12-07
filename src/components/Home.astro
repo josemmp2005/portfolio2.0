@@ -1,0 +1,31 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from './Hero.astro';
+import Skills from './Skills.astro';
+import Proyectos from './Proyectos.astro';
+import SobreMi from './SobreMi.astro';
+import Formacion from './Formacion.astro';
+import Contacto from './Contacto.astro';
+import ProjectModal from './ProjectModal.astro';
+---
+
+<Layout>
+  <Hero />
+
+  <main id="contenido" tabindex="-1">
+    <section class="h-scroll-wrapper" id="hScrollWrapper">
+      <div class="h-scroll-sticky">
+        <div class="h-scroll-track" id="hScrollTrack">
+          <Skills />
+          <Proyectos />
+          <SobreMi />
+          <Formacion />
+        </div>
+      </div>
+    </section>
+
+    <ProjectModal />
+
+    <Contacto />
+  </main>
+</Layout>

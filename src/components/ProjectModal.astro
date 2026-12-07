@@ -1,0 +1,102 @@
+---
+import { getImage } from 'astro:assets';
+import { projects } from '../data/projects';
+import { getLang, getTranslations } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
+
+// El pop-up recibe los proyectos como JSON, ya traducidos y con la URL de una versión
+// optimizada de cada captura (1200px, suficiente para la columna del pop-up en retina).
+const modalProjects = await Promise.all(
+  projects.map(async (project) => {
+    const optimized = await getImage({ src: project.image, width: 1200, format: 'webp', quality: 80 });
+    return {
+      ...project,
+      image: optimized.src,
+      description: t[project.descKey] ?? project.description,
+      alt: lang === 'en' ? `Screenshot of ${project.title}` : project.alt,
+    };
+  })
+);
+---
+
+<dialog class="project-modal" id="projectModal" aria-labelledby="projectModalTitle">
+  <div class="modal-sheet">
+    <button type="button" class="modal-close" data-modal-close aria-label={t.projModalClose}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12"></path>
+        <path d="M18 6L6 18"></path>
+      </svg>
+    </button>
+
+    <div class="modal-media is-loading" data-skeleton>
+      <img id="projectModalImage" class="modal-image" src="" alt="" decoding="async" />
+    </div>
+
+    <div class="modal-body" id="projectModalBody">
+      <div class="modal-topline">
+        <span class="modal-counter" id="projectModalCounter"></span>
+        <span class="modal-tag" id="projectModalTag" hidden>
+          <svg viewBox="0 0 40 40" width="12" height="12" aria-hidden="true">
+            <rect x="4" y="4" width="32" height="32" rx="4" fill="currentColor"></rect>
+            <g stroke="#fff" stroke-width="3" fill="none">
+              <line x1="14" y1="12" x2="14" y2="28"></line>
+              <line x1="26" y1="12" x2="26" y2="28"></line>
+              <line x1="10" y1="20" x2="30" y2="20"></line>
+            </g>
+          </svg>
+          <span>{t.proyectosFeaturedLabel}</span>
+        </span>
+      </div>
+
+      <h3 class="modal-title" id="projectModalTitle"></h3>
+      <p class="modal-desc" id="projectModalDesc"></p>
+
+      <div class="modal-section">
+        <span class="modal-label">{t.projTechLabel}</span>
+        <ul class="modal-tech" id="projectModalTech"></ul>
+      </div>
+
+      <div class="modal-actions">
+        <a class="modal-link is-primary" id="projectModalWeb" href="#" target="_blank" rel="noopener noreferrer">
+          <span>{t.projVisitWeb}</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7"></path>
+            <path d="M9 7h8v8"></path>
+          </svg>
+        </a>
+        <a class="modal-link" id="projectModalCode" href="#" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path>
+          </svg>
+          <span>{t.projViewCode}</span>
+        </a>
+      </div>
+
+      <div class="modal-nav">
+        <button type="button" class="modal-nav-btn" data-modal-prev aria-label={t.projModalPrev}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"></path>
+            <path d="M11 6l-6 6 6 6"></path>
+          </svg>
+        </button>
+        <button type="button" class="modal-nav-btn" data-modal-next aria-label={t.projModalNext}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="M13 6l6 6-6 6"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script type="application/json" id="projectsData" set:html={JSON.stringify(modalProjects)} />
+
+<noscript>
+  <style>
+    .project-media img { opacity: 1 !important; }
+    .project-media::before { display: none !important; }
+  </style>
+</noscript>
