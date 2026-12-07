@@ -1,4 +1,24 @@
 import { translations, type Lang } from '../data/translations';
+import './projects';
+
+// localStorage puede no estar disponible (modo privado, cookies bloqueadas): nunca debe romper la página.
+function storageGet(key: string) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function storageSet(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* sin almacenamiento: la preferencia dura solo esta visita */
+  }
+}
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const scrollBehavior = (): ScrollBehavior => (reducedMotion.matches ? 'auto' : 'smooth');
 
 const videoLoader = document.getElementById('videoLoader');
 const bgVideo = document.getElementById('bgVideo') as HTMLVideoElement | null;
@@ -7,11 +27,17 @@ function hideVideoLoader() {
   videoLoader?.classList.add('is-loaded');
 }
 
+// El loader nunca retiene la página más de 1,8 s: con conexiones lentas el póster
+// del vídeo ya muestra el paisaje mientras el vídeo termina de descargarse.
+const LOADER_MAX_MS = 1800;
+
 if (bgVideo) {
   if (bgVideo.readyState >= 2) {
     hideVideoLoader();
   } else {
     bgVideo.addEventListener('loadeddata', hideVideoLoader, { once: true });
+    bgVideo.addEventListener('error', hideVideoLoader, { once: true });
+    window.setTimeout(hideVideoLoader, LOADER_MAX_MS);
   }
 } else {
   hideVideoLoader();
@@ -52,12 +78,34 @@ window.addEventListener('scroll', updateHorizontalScroll, { passive: true });
 window.addEventListener('resize', updateHorizontalScroll);
 updateHorizontalScroll();
 
+/** Posición vertical de la página en la que el panel `index` queda centrado en pantalla. */
+function panelScrollTop(index: number) {
+  if (!hScrollWrapper) return 0;
+  const wrapperTop = window.scrollY + hScrollWrapper.getBoundingClientRect().top;
+  const scrollableDistance = hScrollWrapper.offsetHeight - window.innerHeight;
+  return wrapperTop + (index / (PANEL_COUNT - 1)) * scrollableDistance;
+}
+
+// Navegación con teclado: si el foco entra en un panel que no está a la vista,
+// la página se desplaza hasta él en lugar de dejar los paneles descolocados.
+const hScrollSticky = hScrollWrapper?.querySelector<HTMLElement>('.h-scroll-sticky') ?? null;
+hScrollTrack?.addEventListener('focusin', (e) => {
+  if (isMobileScroll()) return;
+  if (hScrollSticky) hScrollSticky.scrollLeft = 0;
+  const panel = (e.target as HTMLElement).closest<HTMLElement>('.h-panel');
+  const index = panel ? SECTION_IDS.indexOf(panel.id) : -1;
+  if (index === -1) return;
+  const rect = panel!.getBoundingClientRect();
+  const fullyVisible = rect.left >= -1 && rect.right <= window.innerWidth + 1;
+  if (!fullyVisible) window.scrollTo({ top: panelScrollTop(index), behavior: 'instant' });
+});
+
 document.querySelectorAll('a[href^="#"]').forEach((link) => {
   link.addEventListener('click', (e) => {
     const targetId = link.getAttribute('href')?.slice(1);
     if (!targetId) {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
       return;
     }
     const targetEl = document.getElementById(targetId);
@@ -66,16 +114,14 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
 
     if (isMobileScroll() || panelIndex === -1 || !hScrollWrapper) {
       e.preventDefault();
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      targetEl.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      // El enlace "Saltar al contenido" también lleva el foco del teclado al destino.
+      if (targetEl.hasAttribute('tabindex')) targetEl.focus({ preventScroll: true });
       return;
     }
 
     e.preventDefault();
-    const wrapperTop = window.scrollY + hScrollWrapper.getBoundingClientRect().top;
-    const scrollableDistance = hScrollWrapper.offsetHeight - window.innerHeight;
-    const targetFraction = panelIndex / (PANEL_COUNT - 1);
-    const destination = wrapperTop + targetFraction * scrollableDistance;
-    window.scrollTo({ top: destination, behavior: 'smooth' });
+    window.scrollTo({ top: panelScrollTop(panelIndex), behavior: scrollBehavior() });
   });
 });
 
@@ -110,55 +156,75 @@ navSectionLinks.forEach((_link, id) => {
   if (section) sectionObserver.observe(section);
 });
 
-const langToggle = document.getElementById('langToggle');
-const i18nElements = document.querySelectorAll('[data-i18n]');
-const langOptions = document.querySelectorAll('.lang-option');
+// El idioma ya no se cambia en el navegador: cada versión (/ y /en/) se genera en el build
+// y el selector ES/EN es un enlace entre ambas.
 
-function applyLang(lang: Lang) {
-  i18nElements.forEach((el) => {
-    const key = el.getAttribute('data-i18n');
-    if (key && translations[lang][key]) {
-      el.textContent = translations[lang][key];
-    }
-  });
-
-  langOptions.forEach((el) => {
-    el.classList.toggle('is-active', el.getAttribute('data-lang-option') === lang);
-  });
-
-  document.documentElement.setAttribute('lang', lang);
-  localStorage.setItem('lang', lang);
-}
-
-langToggle?.addEventListener('click', () => {
-  const current = document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'es';
-  applyLang(current === 'es' ? 'en' : 'es');
-});
-
-const savedLang = localStorage.getItem('lang');
-if (savedLang === 'en') {
-  applyLang('en');
-}
-
-// Lógica de Menú Móvil
+// Menú móvil: Esc lo cierra, el foco entra al abrirlo y vuelve al botón al cerrarlo,
+// y el resto de la página queda inerte para que Tab no se escape detrás del menú.
 const menuToggle = document.getElementById('menuToggle');
-const navLinks = document.querySelector('.nav-links');
-const navLinksItems = document.querySelectorAll('.nav-links a');
+const navLinks = document.querySelector<HTMLElement>('.nav-links');
+const navLinksItems = document.querySelectorAll<HTMLAnchorElement>('.nav-links a');
+const inertWhileMenuOpen = ['.hero', 'main', '.motion-toggle'];
+const desktopNavQuery = window.matchMedia('(min-width: 769px)');
+
+function currentLang(): Lang {
+  return document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'es';
+}
+
+// Al cerrar, la barra mantiene su aspecto de "menú abierto" hasta que el panel termina
+// de desvanecerse (0,5 s); si no, el panel saltaría dentro de la píldora durante el cierre.
+const MENU_FADE_MS = 500;
+let menuCloseTimer = 0;
+
+function setMenu(open: boolean, { returnFocus = false } = {}) {
+  if (!navLinks || !menuToggle) return;
+  navLinks.classList.toggle('is-open', open);
+  menuToggle.classList.toggle('is-open', open);
+  window.clearTimeout(menuCloseTimer);
+  if (open) navbar?.classList.add('menu-open');
+  else menuCloseTimer = window.setTimeout(() => navbar?.classList.remove('menu-open'), MENU_FADE_MS);
+  document.body.classList.toggle('menu-open', open);
+  menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  menuToggle.setAttribute('aria-label', translations[currentLang()][open ? 'navMenuClose' : 'navMenuOpen']);
+  inertWhileMenuOpen.forEach((selector) => {
+    document.querySelectorAll<HTMLElement>(selector).forEach((el) => (el.inert = open));
+  });
+  if (open) navLinksItems[0]?.focus();
+  else if (returnFocus) menuToggle.focus();
+}
 
 menuToggle?.addEventListener('click', () => {
-  const isOpen = navLinks?.classList.toggle('is-open');
-  menuToggle.classList.toggle('is-open');
-  navbar?.classList.toggle('menu-open', isOpen);
-  menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  document.body.classList.toggle('menu-open', isOpen);
+  setMenu(!navLinks?.classList.contains('is-open'), { returnFocus: true });
 });
 
-navLinksItems.forEach((link) => {
-  link.addEventListener('click', () => {
-    navLinks?.classList.remove('is-open');
-    menuToggle?.classList.remove('is-open');
-    navbar?.classList.remove('menu-open');
-    menuToggle?.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('menu-open');
-  });
+navLinksItems.forEach((link) => link.addEventListener('click', () => setMenu(false)));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && navLinks?.classList.contains('is-open')) setMenu(false, { returnFocus: true });
 });
+
+desktopNavQuery.addEventListener('change', (e) => {
+  if (e.matches) setMenu(false);
+});
+
+
+// Pausa del vídeo de fondo: se recuerda entre visitas y arranca en pausa
+// si el sistema pide reducir el movimiento.
+const motionToggle = document.getElementById('motionToggle');
+
+function setMotionPaused(paused: boolean, persist = false) {
+  if (!bgVideo || !motionToggle) return;
+  if (paused) bgVideo.pause();
+  else bgVideo.play().catch(() => {});
+  motionToggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+  motionToggle.setAttribute('aria-label', translations[currentLang()][paused ? 'motionPlay' : 'motionPause']);
+  if (persist) storageSet('motion', paused ? 'paused' : 'playing');
+}
+
+const savedMotion = storageGet('motion');
+setMotionPaused(savedMotion ? savedMotion === 'paused' : reducedMotion.matches);
+
+motionToggle?.addEventListener('click', () => {
+  setMotionPaused(motionToggle.getAttribute('aria-pressed') !== 'true', true);
+});
+

@@ -1,0 +1,24 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SectionOrnament from '../components/SectionOrnament.astro';
+import { translations } from '../data/translations';
+
+const t = translations.es;
+const en = translations.en;
+---
+
+<Layout title={t.notFoundMetaTitle} description={t.notFoundText} home={false} noindex>
+  <main id="contenido" class="not-found" tabindex="-1">
+    <div class="not-found-inner">
+      <SectionOrnament />
+      <p class="not-found-code" aria-hidden="true">404</p>
+      <h1>{t.notFoundTitle}</h1>
+      <p class="not-found-text">{t.notFoundText}</p>
+      <p class="not-found-text" lang="en">{en.notFoundTitle}. {en.notFoundText}</p>
+      <div class="hero-actions">
+        <a class="hero-cta is-primary" href="/">{t.notFoundCta}</a>
+        <a class="hero-cta" href="/en/" lang="en">{en.notFoundCta}</a>
+      </div>
+    </div>
+  </main>
+</Layout>

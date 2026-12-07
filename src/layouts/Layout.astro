@@ -1,29 +1,95 @@
 ---
+import { Font } from 'astro:assets';
 import '../styles/index.css';
 import Navbar from '../components/Navbar.astro';
+import { getLang, getTranslations, homePath, LANGS } from '../i18n';
 
 interface Props {
   title?: string;
+  description?: string;
+  /** Portada: navegación completa y versiones alternativas por idioma. Falso en la página 404. */
+  home?: boolean;
+  noindex?: boolean;
 }
 
-const { title = 'Portfolio Dev' } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
+const { title = t.metaTitle, description = t.metaDescription, home = true, noindex = false } = Astro.props;
+
+const site = Astro.site ?? new URL('https://portfolio-jmmp.netlify.app');
+const canonical = new URL(Astro.url.pathname, site).href;
+const ogImage = new URL('/images/og-image.jpg', site).href;
+const ogLocale = { es: 'es_ES', en: 'en_GB' };
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'José María Mayén Pérez',
+  jobTitle: t.jobTitle,
+  description: t.heroDescription,
+  url: site.href,
+  image: new URL('/images/foto-mia.webp', site).href,
+  email: 'mailto:josemayenp@gmail.com',
+  sameAs: ['https://github.com/josemmp2005', 'https://www.linkedin.com/in/josemariamayenperez/'],
+  knowsAbout: ['Desarrollo web', 'React', 'Astro', 'Python', 'PostgreSQL', 'n8n', 'Inteligencia Artificial', 'Big Data'],
+  alumniOf: [
+    { '@type': 'EducationalOrganization', name: 'IES Gran Capitán' },
+    { '@type': 'EducationalOrganization', name: 'Davante MEDAC' },
+  ],
+};
 ---
 
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="description" content={description} />
+    <meta name="author" content="José María Mayén Pérez" />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {home && LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(homePath(l), site).href} />)}
+    {home && <link rel="alternate" hreflang="x-default" href={new URL('/', site).href} />}
+    <meta name="theme-color" content="#ece0c4" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <!-- Vista previa al compartir (WhatsApp, LinkedIn, X, Slack…) -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="José María Mayén" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.ogImageAlt} />
+    <meta property="og:locale" content={ogLocale[lang]} />
+    <meta property="og:locale:alternate" content={ogLocale[lang === 'es' ? 'en' : 'es']} />
+    <meta property="profile:first_name" content="José María" />
+    <meta property="profile:last_name" content="Mayén Pérez" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+
+    <Font cssVariable="--font-heading" preload={[{ weight: 600 }]} />
+    <Font cssVariable="--font-body" preload={[{ weight: 400 }]} />
+    <Font cssVariable="--font-ui" />
+
+    <!-- Sin JavaScript: sin loader y con todo el contenido visible -->
+    <noscript>
+      <style>
+        .video-loader { display: none !important; }
+        .reveal { opacity: 1 !important; transform: none !important; }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div class="video-loader" id="videoLoader">
+    <a class="skip-link" href="#contenido">{t.navSkip}</a>
+    <div class="video-loader" id="videoLoader" aria-hidden="true">
       <svg class="loader-flower" viewBox="0 0 24 24" width="40" height="40">
         <g fill="none" stroke="currentColor" stroke-width="1">
           <ellipse cx="12" cy="7" rx="2" ry="4"></ellipse>
@@ -34,10 +100,19 @@ const { title = 'Portfolio Dev' } = Astro.props;
         </g>
       </svg>
     </div>
-    <video class="bg-video" id="bgVideo" autoplay muted loop playsinline>
+    <video class="bg-video" id="bgVideo" autoplay muted loop playsinline poster="/images/hero-poster.webp" aria-hidden="true">
       <source src="/video/Animated_Japanese_ukiyo-e_scene_202607031203.mp4" type="video/mp4" />
     </video>
-    <Navbar />
+    <button type="button" class="motion-toggle" id="motionToggle" aria-pressed="false" aria-label={t.motionPause}>
+      <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+        <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+      </svg>
+      <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"></path>
+      </svg>
+    </button>
+    {home && <Navbar />}
     <slot />
     <script>
       import '../scripts/main';

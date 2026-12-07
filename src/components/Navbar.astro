@@ -1,23 +1,28 @@
 ---
+import { getLang, getTranslations, homePath } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
+const otherLang = lang === 'es' ? 'en' : 'es';
 ---
 
 <nav class="navbar" id="navbar">
   <div class="nav-container">
-    <a href="#" class="nav-logo">JMMP</a>
-    <ul class="nav-links">
-      <li><a href="#skills" data-i18n="navSkills">Skills</a></li>
-      <li><a href="#proyectos" data-i18n="navProyectos">Proyectos</a></li>
-      <li><a href="#sobre-mi" data-i18n="navSobreMi">Sobre mí</a></li>
-      <li><a href="#formacion" data-i18n="navFormacion">Formación</a></li>
-      <li><a href="#contacto" data-i18n="navContacto">Contacto</a></li>
+    <a href="#" class="nav-logo" aria-label={t.navHome}>JMMP</a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#skills">{t.navSkills}</a></li>
+      <li><a href="#proyectos">{t.navProyectos}</a></li>
+      <li><a href="#sobre-mi">{t.navSobreMi}</a></li>
+      <li><a href="#formacion">{t.navFormacion}</a></li>
+      <li><a href="#contacto">{t.navContacto}</a></li>
     </ul>
     <div class="nav-actions">
-      <button class="lang-toggle" id="langToggle" aria-label="Cambiar idioma">
-        <span class="lang-option is-active" data-lang-option="es">ES</span>
+      <a class="lang-toggle" href={homePath(otherLang)} hreflang={otherLang} lang={otherLang} aria-label={t.langSwitch}>
+        <span class={`lang-option${lang === 'es' ? ' is-active' : ''}`}>ES</span>
         <span class="lang-divider">/</span>
-        <span class="lang-option" data-lang-option="en">EN</span>
-      </button>
-      <button class="mobile-menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">
+        <span class={`lang-option${lang === 'en' ? ' is-active' : ''}`}>EN</span>
+      </a>
+      <button type="button" class="mobile-menu-toggle" id="menuToggle" aria-label={t.navMenuOpen} aria-controls="navLinks" aria-expanded="false">
         <span class="hamburger-bar"></span>
         <span class="hamburger-bar"></span>
         <span class="hamburger-bar"></span>

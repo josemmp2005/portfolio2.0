@@ -1,31 +1,32 @@
 ---
 import SectionFooter from './SectionFooter.astro';
+import SectionOrnament from './SectionOrnament.astro';
+import { getLang, getTranslations } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const t = getTranslations(Astro.currentLocale);
 ---
 
 <div class="h-panel" id="formacion">
   <div class="panel-inner">
-    <div class="skills-eyebrow reveal">
-      <span class="skills-index">04</span>
-      <span class="eyebrow-dash">&mdash;&mdash;</span>
-      <span data-i18n="formacionTitle">Formación</span>
-    </div>
-    <h2 class="reveal" data-i18n="formacionTitle">Formación</h2>
+    <SectionOrnament />
+    <h2 class="reveal">{t.formacionTitle}</h2>
 
     <div class="timeline content-card reveal">
       <div class="timeline-item">
         <span class="timeline-years">2021 — 2023</span>
         <div class="timeline-body">
-          <h3>S.M.R</h3>
-          <p data-i18n="edu1Text">Sistemas Microinformáticos y Redes</p>
+          <h3>SMR</h3>
+          <p>{t.edu1Text}</p>
           <span class="timeline-place">IES Antonio Gala</span>
         </div>
       </div>
 
       <div class="timeline-item">
-        <span class="timeline-years">2023 — 2025</span>
+        <span class="timeline-years">2024 — 2025</span>
         <div class="timeline-body">
           <h3>DAW</h3>
-          <p data-i18n="edu2Text">Desarrollo de Aplicaciones Web</p>
+          <p>{t.edu2Text}</p>
           <span class="timeline-place">IES Gran Capitán</span>
         </div>
       </div>
@@ -33,9 +34,25 @@ import SectionFooter from './SectionFooter.astro';
       <div class="timeline-item">
         <span class="timeline-years">2025 — 2026</span>
         <div class="timeline-body">
-          <h3 data-i18n="edu3Title">Especialización IA y Big Data</h3>
-          <p data-i18n="edu3Text">Especialización en Inteligencia Artificial y Big Data.</p>
-          <span class="timeline-place">Davante Medac</span>
+          <h3>{t.edu3Title}</h3>
+          <p>{t.edu3Text}</p>
+          <span class="timeline-place">Davante MEDAC</span>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <span class="timeline-years">{t.edu4Years}</span>
+        <div class="timeline-body">
+          <h3>{t.edu4Title}</h3>
+          <span class="timeline-place">IES Trassierra</span>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <span class="timeline-years">{t.eduLangLabel}</span>
+        <div class="timeline-body">
+          <h3>{t.eduLangEn}</h3>
+          <p>{t.eduLangEs}</p>
         </div>
       </div>
     </div>
